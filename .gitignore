@@ -1,0 +1,6 @@
+data/
+out/
+out_rb/
+demo_data/
+*.parquet
+__pycache__/
