@@ -14,7 +14,7 @@ Code for the paper *Regime-Aware Adaptive Estimation of Fama–French–Carhart 
 
 ## Data
 
-* **CMIE Prowess dx** daily stock data (1993–2025). Licensed; it cannot be redistributed and is not in this repository.
+* **CMIE Prowess dx** daily stock data (1993–2025). Licensed; it cannot be redistributed and is not in this repository. In our extract, `nse_returns` holds gross returns (P_t / P_t−1) rounded to about 1%; `prep_core.py` detects this and rebuilds daily returns from market capitalisation, falling back to the gross return on corporate-action days.
 * **IIMA Indian Fama–French–Momentum library**, release 2025-12, daily survivorship-bias-adjusted factors and portfolios. Public: <https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/>
 * **NIFTY 50** daily closes (robustness check only), from <https://www.niftyindices.com/>. If no NIFTY file is supplied, the robustness notebook falls back to Yahoo Finance (`^NSEI`), whose history starts in September 2007.
 

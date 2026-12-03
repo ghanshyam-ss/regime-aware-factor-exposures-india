@@ -80,6 +80,17 @@ def combine_chunks(files, reader_cols, reader, work):
     cfg = {}
     if use_ret:
         px = px.rename(columns={"x": "ret"})
+        if float(np.nanmedian(px["ret"])) > 0.5:
+            # Prowess nse_returns in our extract are GROSS returns (P_t / P_t-1), rounded to about 1%.
+            # Use the precise market-cap return where it agrees with the gross return to within rounding,
+            # otherwise (corporate-action days) fall back to gross - 1; store in percent.
+            px = px.sort_values(["co_code", "co_stkdate"]).reset_index(drop=True)
+            r_g = px["ret"] - 1
+            r_m = px.groupby("co_code")["mcap"].pct_change(fill_method=None)
+            use_m = r_g.notna() & r_m.notna() & ((r_m - r_g).abs() <= 0.0075)
+            px["ret"] = np.where(use_m, r_m, r_g) * 100
+            notes.append(f"Returns column holds gross returns: converted (market-cap return used on "
+                         f"{use_m[r_g.notna()].mean() * 100:.1f}% of days), stored in percent")
         r = px["ret"].abs()
         med = float(np.nanmedian(r[r > 0]))
         cfg["ret_unit"] = "percent" if med > 0.2 else "decimal"

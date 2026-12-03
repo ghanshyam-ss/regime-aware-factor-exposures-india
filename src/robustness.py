@@ -227,6 +227,14 @@ def part_b(cfg, out, chunk=400):
     Yev = Y[ev]
     sst_t = np.nansum(np.where(common, (Yev - mbar) ** 2, np.nan), 1)
     del mbar; gc.collect()
+    # diagnostics: data scale, and the paper's own Kalman path (fp.kf_pass) on the same sample
+    log(f"   diag: median |Y| = {np.nanmedian(np.abs(Y)):.5f}; sd of X columns = {np.round(X.std(0), 5).tolist()}")
+    log(f"   diag: q = {np.round(q, 5).tolist()}; P0t diag = {np.round(np.diag(P0t), 4).tolist()}; b0 = {b0.tolist()}")
+    _, pred_k, _, _ = fp.kf_pass(X, Y, q, None, P0t, b0, cfg["kf_burn"], store_out=True)
+    ek = Yev - pred_k[ev].astype(float)
+    r2_paper_path = 1 - np.sum(np.where(common, ek * ek, 0.0)) / np.sum(sst_t)
+    log(f"   diag: Kalman OOS R² via fp.kf_pass on this sample = {r2_paper_path * 100:.2f}%")
+    del pred_k, ek; gc.collect()
 
     L = {"ols": np.zeros(Tev), "kf": np.zeros(Tev)}
     for j in range(k):
@@ -284,6 +292,7 @@ def part_b(cfg, out, chunk=400):
     t.to_csv(out / "B1_h2_loading_decomposition.csv", index=False)
     summ = {"oos_r2_ols250_pct": r2["ols"] * 100, "oos_r2_kalman_pct": r2["kf"] * 100,
             "total_gain_pp": total_gain, "dm_kalman_vs_ols": dm("kf", "ols"),
+            "kalman_r2_via_kf_pass_pct": r2_paper_path * 100,
             "stock_days": int(n_t.sum()), "q": q.tolist()}
     log(f"B: OOS R² OLS-250 {summ['oos_r2_ols250_pct']:.2f}%, Kalman {summ['oos_r2_kalman_pct']:.2f}% "
         f"(paper: 16.05 / 17.03) on {summ['stock_days']:,} stock-days")
